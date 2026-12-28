@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>⏱️ RETOS EN FAMILIA</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0b3d2e;color:#f6f1e3;font:18px/1.35 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+main{max-width:820px;margin:0 auto;padding:12px 18px 24px;text-align:center;display:grid;gap:12px}h1,h2{font-family:Georgia,serif;margin:0}h1{font-size:clamp(1.5rem,5vw,2.3rem)}
+button{font:600 1.15rem system-ui,sans-serif;cursor:pointer;border:0;border-radius:40px;padding:14px 28px;background:#c9a227;color:#0b3d2e;touch-action:manipulation}button:disabled{opacity:.35}
+button.sec{background:transparent;color:#f6f1e3;border:2px solid #ffffff55;font-size:1rem;padding:9px 18px}.hide{display:none!important}
+input.nom{width:100%;font:inherit;font-size:22px;padding:11px 16px;border:0;border-radius:12px;background:#f6f1e3;color:#1d2a24;-webkit-user-select:text;user-select:text}
+.fila{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}.col{display:grid;gap:12px}
+.carta{background:#f6f1e3;color:#1d2a24;border-radius:18px;padding:18px}.tabla{background:#0f4b39;border-radius:14px;padding:8px}.tabla div{display:flex;justify-content:space-between;gap:10px;padding:5px 12px}
+.reloj{font:700 4rem Georgia,serif;line-height:1.1}select{font:inherit;padding:6px 10px;border-radius:8px}#tit{font-size:clamp(2rem,7vw,3rem)}#des{font-size:1.5rem}</style></head><body><main><h1>⏱️ RETOS EN FAMILIA</h1><section id="inicio" class="col"><p>Sale un reto, todos los equipos lo intentan a la vez (o por turnos) y se marca el ganador. Gana quien más retos se lleve.</p><div class="fila"><label>¿Cuántos equipos? <select id="cEq" onchange="campos(+this.value)"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label><button class="sec" onclick="sortear()">🎲 Sortear nombres</button></div><div id="noms" class="col"></div><div class="fila"><label>Retos <select id="nr"><option>6</option><option selected>8</option><option>10</option><option>16</option></select></label></div><button onclick="empezar()">Empezar</button><details class="carta"><summary>Materiales que se necesitan</summary><div id="mat"></div></details></section>
+<section id="juego" class="col hide"><div id="num"></div><div class="carta"><h2 id="tit"></h2><p id="des"></p><small id="ma"></small></div><div class="reloj" id="reloj"></div><div class="fila"><button id="bGo" onclick="go()">▶ Iniciar reloj</button><button class="sec" onclick="cambiar()">Cambiar reto</button></div><p>¿Quién ganó?</p><div class="fila" id="eqs"></div><button class="sec" onclick="dar(-1)">Nadie</button><div class="tabla" id="m1"></div><button class="sec" onclick="parar();vista('inicio')">Salir</button></section>
+<section id="fin" class="col hide"><h2 id="gana"></h2><div class="tabla" id="m2"></div><button onclick="vista('inicio')">Jugar otra vez</button></section></main><script>
+const $=id=>document.getElementById(id);
+const NOMBRES=["Equipo Pecueca","Los Buñuelos","Los Dormilones","Las Tías Chismosas","Los Perezosos","Equipo Mentira","Los Flojos","Los Colados","Equipo Excusas"];
+const mezcla=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const vista=v=>document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hide",s.id!==v));
+let AC=null,T=null;
+function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+function pito(f,d){try{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.2,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function parar(){clearInterval(T);T=null}
+function cuenta(seg,el,fin){parar();const hasta=Date.now()+seg*1000;let ult=seg;el.textContent=seg;
+  T=setInterval(()=>{const q=Math.max(0,Math.ceil((hasta-Date.now())/1000));if(q!==ult){ult=q;el.textContent=q;if(q>0&&q<=5)pito(660,.12)}if(!q){parar();pito(220,.9);fin()}},200)}
+function campos(n){const a=[...document.querySelectorAll("input.nom")].map(c=>c.value);
+  $("noms").innerHTML=Array.from({length:n},(_,i)=>`<input class="nom" maxlength="30" autocomplete="off" placeholder="Nombre del equipo ${i+1}">`).join("");
+  document.querySelectorAll("input.nom").forEach((c,i)=>c.value=a[i]||"")}
+function sortear(){const m=mezcla(NOMBRES);document.querySelectorAll("input.nom").forEach((c,i)=>c.value=m[i])}
+const nombres=()=>[...document.querySelectorAll("input.nom")].map((c,i)=>c.value.trim()||"Equipo "+(i+1));
+const tabla=(eq,p)=>eq.map((n,i)=>[n,p[i]]).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div><span>${esc(n)}</span><b>${v}</b></div>`).join("");
+const RETOS=[["Torre de vasos", "Armen una pirámide de 10 vasos y vuélvanla a guardar en una sola torre.", "10 vasos plásticos", 60], ["Galleta en la cara", "Lleven una galleta de la frente a la boca sin usar las manos.", "Galletas", 60], ["Globo en el aire", "Mantengan el globo sin que toque el piso, solo con la cabeza y los codos.", "2 globos", 60], ["Sin manos", "Un jugador se pone 3 prendas (gorro, bufanda, guantes) con la ayuda de otro que usa una sola mano.", "Gorro, bufanda, guantes", 60], ["Fila por cumpleaños", "Organícense por mes de cumpleaños sin hablar.", "Nada", 45], ["Cuchara y limón", "Ida y vuelta con un limón en una cuchara sostenida con la boca.", "Cucharas y limones", 60], ["Canción con palabra", "Canten por turnos canciones que digan «amor». Gana quien más junte.", "Nada", 60], ["Pasar el aro", "Pasen un aro de cinta o cuerda por todo el equipo cogidos de las manos.", "Cuerda", 60], ["Encestar", "Metan la mayor cantidad de bolas de papel en una olla desde 3 pasos.", "Olla y papel", 45], ["Vestir de regalo", "Envuelvan a un integrante como regalo con papel higiénico.", "Papel higiénico", 60], ["Trabalenguas", "Uno del equipo dice 3 veces seguidas «tres tristes tigres tragaban trigo».", "Nada", 30], ["Soplar vasos", "Tumben 6 vasos de una mesa inflando y soltando un globo.", "6 vasos y globos", 60], ["Objetos de la casa", "Traigan algo rojo, algo viejo, una media y una foto.", "Nada", 60], ["Uvas con pitillo", "Pasen uvas de un plato a otro aspirando con un pitillo.", "Uvas y pitillos", 60], ["Estatua navideña", "Armen un pesebre con sus cuerpos y queden quietos 15 segundos.", "Nada", 45], ["Ensarta pitillos", "Con un pitillo en la boca, pasen un aro pequeño de persona a persona.", "Pitillos y argollas", 60]];
+let EQ,P,i,n,mazo,reto;
+campos(4);
+$("mat").innerHTML=RETOS.filter(r=>r[2]!=="Nada").map(r=>`<p><b>${r[0]}:</b> ${r[2]}</p>`).join("");
+function empezar(){audio();EQ=nombres();P=EQ.map(()=>0);i=0;n=+$("nr").value;mazo=mezcla(RETOS);poner()}
+function poner(){parar();reto=mazo.shift();$("num").textContent=`Reto ${i+1} de ${n}`;$("tit").textContent=reto[0];$("des").textContent=reto[1];$("ma").textContent="Se necesita: "+reto[2];$("reloj").textContent=reto[3];$("eqs").innerHTML=EQ.map((e,j)=>`<button onclick="dar(${j})">${esc(e)}</button>`).join("");$("m1").innerHTML=tabla(EQ,P);vista("juego")}
+function go(){audio();cuenta(reto[3],$("reloj"),()=>{})}
+function cambiar(){mazo.push(reto);poner()}
+function dar(j){if(j>=0){P[j]++;pito(880,.25)}i++;if(i<n&&mazo.length)return poner();parar();const m=Math.max(...P);$("gana").textContent="🏆 "+EQ.filter((_,k)=>P[k]===m).join(" y ");$("m2").innerHTML=tabla(EQ,P);vista("fin")}
+</script></body></html>
